@@ -141,13 +141,13 @@ const expenseSummaryCommand: CommandHandler = async (ctx, options) => {
 };
 
 /** Confirm on an expense proposal: checks it again, then logs the expense (source "proposal"). */
-export const expenseApplier: ProposalApplier = async (deps, proposal, actor) => {
+export const expenseApplier: ProposalApplier = async (deps, proposal, actor, batchId) => {
   if (proposal.kind !== "expense") return { ok: false, message: "this isn't an expense" };
   const e = proposal.payload;
   if (!deps.config.expenseCategories.includes(e.category)) return { ok: false, message: `"${e.category}" is no longer one of our categories.` };
   if (!(await isTeamMember(deps.db, e.paidBy))) return { ok: false, message: `<@${e.paidBy}> isn't a team member.` };
   if (!isIsoDate(e.spentOn) || !(e.amountCents > 0)) return { ok: false, message: "the amount or date isn't valid." };
-  const meta = { ...changeMeta(deps, actor, "proposal"), source: "proposal" as const };
+  const meta = { ...changeMeta(deps, actor, "proposal"), source: "proposal" as const, ...(batchId ? { batchId } : {}) };
   const { expense } = await addExpense(deps.db, { ...e, note: e.note || null }, meta);
   return {
     ok: true,

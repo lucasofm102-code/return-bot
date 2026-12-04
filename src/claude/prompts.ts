@@ -177,5 +177,49 @@ export function weeklyUserPrompt(data: WeeklyData): string {
     "",
     "Spending this week by category:",
     dataBlock("spending", data.spending.map((s) => `${s.category} | ${formatMoney(s.cents, s.currency)}`).join("\n") || "(none)"),
+    "",
+    `Calls this week (${data.notes.length}):`,
+    dataBlock("call_notes", data.notes.map((n) => `${n.date} | ${n.title}\n${n.summary}`).join("\n---\n") || "(none)"),
+  ].join("\n");
+}
+
+// --- Call notes ---------------------------------------------------------------------
+
+export const NOTES_SYSTEM = [
+  "You turn call transcripts into notes for Return Agency, a two-person agency.",
+  "Write a short summary, the business points grouped by topic, and the questions left open.",
+  "Then list proposed decisions, expenses and tasks. Propose only what the call clearly supports: decisions that were agreed, money that was spent or agreed, and work that someone committed to.",
+  "Each proposal is confirmed by a person before anything is saved, so leave out anything uncertain rather than guessing.",
+  "Speakers may be named differently in the transcript than in <team>. Use a user ID from <team> only when it is clear who is meant; otherwise use null.",
+  'Dates are YYYY-MM-DD; work out words like "Friday" from the date of the call.',
+  "Don't propose tasks that already exist in <task_list>.",
+  "",
+  DATA_NOT_INSTRUCTIONS,
+].join("\n");
+
+export interface NotesPromptInput {
+  date: string;
+  filename: string;
+  currency: string;
+  members: Member[];
+  tasks: Task[];
+  transcript: string;
+}
+
+export function notesUserPrompt(input: NotesPromptInput): string {
+  return [
+    `The call was uploaded on ${weekdayName(input.date)} ${input.date}. The team's default currency is ${input.currency}.`,
+    "",
+    "Team members:",
+    teamBlock(input.members),
+    "",
+    "Tasks that are not done yet:",
+    taskListBlock(input.tasks),
+    "",
+    "The file name:",
+    dataBlock("filename", input.filename),
+    "",
+    "The transcript:",
+    dataBlock("transcript", input.transcript),
   ].join("\n");
 }

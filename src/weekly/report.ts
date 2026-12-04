@@ -16,7 +16,7 @@ import { ACCENT_INT } from "../discord/responses";
 import { shortDate, taskLine, type Task } from "../tasks/model";
 import { spendingTotals, type WeeklyData } from "./data";
 
-export const SECTION_CHARS = 600;
+export const SECTION_CHARS = 550;
 const SUMMARY_CHARS = 900;
 
 export function weeklyRequest(data: WeeklyData) {
@@ -61,6 +61,13 @@ export function plainSections(data: WeeklyData): WeeklyAnalysis {
           (n) => `…and ${n} more`,
         )
       : "No spending recorded.",
+    notes: data.notes.length
+      ? fitLines(
+          data.notes.map((n) => `• ${shortDate(n.date)}: ${truncate(n.title, 80)}`),
+          SECTION_CHARS,
+          (n) => `…and ${n} more`,
+        )
+      : "No call notes this week.",
   };
 }
 
@@ -92,6 +99,7 @@ export function reportEmbed(data: WeeklyData, content: ReportContent): APIEmbed 
       field(`⛔ Blockers (${data.blocked.length})`, s.blockers),
       field(`🧭 Decisions (${data.decisions.length})`, s.decisions),
       field(`💸 Spending${totals ? ` (${totals})` : ""}`, s.spending),
+      field(`📝 Call notes (${data.notes.length})`, s.notes),
     ],
   };
 }

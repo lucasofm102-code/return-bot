@@ -194,8 +194,11 @@ export type ApplyResult =
   | { ok: true; entityId: number; batchId: string; label: string; after?: () => Promise<void> }
   | { ok: false; message: string };
 
-/** Creates the real entry for a confirmed proposal, through the change log. */
-export type ProposalApplier = (deps: Deps, proposal: Proposal, actor: string) => Promise<ApplyResult>;
+/**
+ * Creates the real entry for a confirmed proposal, through the change log. `batchId` groups
+ * several confirmations into one change-log action ("Add all").
+ */
+export type ProposalApplier = (deps: Deps, proposal: Proposal, actor: string, batchId?: string) => Promise<ApplyResult>;
 
 /** Filled in by the features that own each kind. */
 export const proposalAppliers: Partial<Record<ProposalKind, ProposalApplier>> = {};

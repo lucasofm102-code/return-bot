@@ -66,11 +66,11 @@ const decisionRevoke: CommandHandler = async (ctx, options) => {
 };
 
 /** Confirm on a decision proposal: checks the linked task still exists, then records it. */
-export const decisionApplier: ProposalApplier = async (deps, proposal, actor) => {
+export const decisionApplier: ProposalApplier = async (deps, proposal, actor, batchId) => {
   if (proposal.kind !== "decision") return { ok: false, message: "this isn't a decision" };
   const { text, taskId } = proposal.payload;
   if (taskId !== null && !(await getTask(deps.db, taskId))) return { ok: false, message: `task #${taskId} no longer exists.` };
-  const meta = { ...changeMeta(deps, actor, "proposal"), source: "proposal" as const };
+  const meta = { ...changeMeta(deps, actor, "proposal"), source: "proposal" as const, ...(batchId ? { batchId } : {}) };
   const { decision } = await addDecision(deps.db, { text, taskId }, meta);
   return {
     ok: true,

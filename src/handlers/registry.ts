@@ -5,7 +5,8 @@ import type { CommandHandler, ComponentHandler, ModalHandler } from "./context";
 import { decisionApplier, decisionCommands } from "./decisions";
 import { expenseApplier, expenseCommands } from "./expenses";
 import { graphCommands } from "./graph";
-import { proposalComponents } from "./proposals";
+import { addAllProposals, notesCommands, taskApplier } from "./notes";
+import { proposalComponents, proposalVerbs } from "./proposals";
 import { voteComponents } from "./vote";
 import { setupCommand } from "./setup";
 import { taskCommands, taskComponents } from "./tasks";
@@ -18,6 +19,7 @@ export const commandHandlers: Record<string, CommandHandler> = {
   ...checkinCommands,
   ...expenseCommands,
   ...decisionCommands,
+  ...notesCommands,
   setup: setupCommand,
 };
 
@@ -38,3 +40,5 @@ export const modalHandlers: Record<string, ModalHandler> = {
 /** What Confirm does for each kind of proposal. */
 proposalAppliers.decision = decisionApplier;
 proposalAppliers.expense = expenseApplier;
+proposalAppliers.task = taskApplier;
+proposalVerbs.all = addAllProposals;

@@ -72,6 +72,7 @@ const section = (what: string) =>
 
 export const weeklySchema = z.object({
   summary: z.string().describe("Two or three plain sentences on the week as a whole"),
+  notes: section("A digest of this week's calls, from <call_notes>"),
   done: section("What got finished"),
   added: section("What new work came in"),
   overdue: section("What is overdue and needs attention"),
@@ -80,3 +81,28 @@ export const weeklySchema = z.object({
   spending: section("Spending this week"),
 });
 export type WeeklyAnalysis = z.infer<typeof weeklySchema>;
+
+export const proposedTaskSchema = z.object({
+  title: z.string().describe("A short, specific title"),
+  description: z.string().nullable().describe("Useful detail from the call, or null"),
+  assignee_id: z.string().nullable().describe("User ID from <team> of who will do it, or null if unclear"),
+  priority: z.enum(PRIORITIES).nullable(),
+  due_date: z.string().nullable().describe("YYYY-MM-DD if a deadline was agreed, else null"),
+});
+export type ProposedTask = z.infer<typeof proposedTaskSchema>;
+
+/** Notes from a call transcript. Built per call because the expense categories come from settings. */
+export function notesSchema(categories: readonly string[]) {
+  return z.object({
+    title: z.string().describe("A short title for the call, e.g. 'Acme kickoff'"),
+    summary: z.string().describe("Three to five plain sentences: what the call was about and what came out of it"),
+    topics: z
+      .array(z.object({ topic: z.string(), points: z.array(z.string()).describe("Business points, one short sentence each") }))
+      .describe("The business points, grouped by topic"),
+    open_questions: z.array(z.string()).describe("Questions left open on the call"),
+    decisions: z.array(decisionSchema).describe("Only things clearly agreed on the call"),
+    expenses: z.array(expenseSchema(categories)).describe("Only money clearly spent or agreed to be spent for the agency"),
+    tasks: z.array(proposedTaskSchema).describe("Only work someone committed to or that was clearly agreed"),
+  });
+}
+export type NotesAnalysis = z.infer<ReturnType<typeof notesSchema>>;

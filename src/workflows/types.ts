@@ -14,6 +14,8 @@ export interface JobMap {
   morning_post: { date: string };
   /** The weekly report and priority vote (src/weekly/job.ts). */
   weekly_report: { date: string; reportKey: string };
+  /** Notes from an uploaded call transcript (src/notes/job.ts). */
+  notes: { noteId: number; interaction: InteractionRef };
 }
 
 export type JobType = keyof JobMap;
