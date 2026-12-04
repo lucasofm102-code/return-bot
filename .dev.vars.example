@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars for local development with `wrangler dev`.
+# .dev.vars is gitignored: never commit real values.
+DISCORD_TOKEN=
+DISCORD_PUBLIC_KEY=
+ANTHROPIC_API_KEY=

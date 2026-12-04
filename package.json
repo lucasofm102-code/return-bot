@@ -1,0 +1,34 @@
+{
+  "name": "return-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Return Agency's private Discord project-manager bot (Cloudflare Workers + D1 + Workflows).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "register-commands": "tsx scripts/register-commands.ts",
+    "build": "npm run typecheck && npm test && npm run migrate:remote && npm run register-commands",
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/workers-types": "^5.20261202.1",
+    "@types/node": "^22.20.7",
+    "discord-api-types": "^0.38.62",
+    "smol-toml": "^1.9.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.171.0"
+  }
+}

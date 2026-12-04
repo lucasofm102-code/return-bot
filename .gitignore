@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+dist/
+coverage/
+# Local secrets: never commit these.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+*.log
+.DS_Store
