@@ -12,7 +12,7 @@ enabled = true
 [[d1_databases]]
 binding = "DB"
 database_name = "return-bot"
-database_id = "00000000-0000-0000-0000-000000000000" # SET ME: the D1 database ID from the Cloudflare dashboard
+database_id = "461f802d-9283-41b5-8e3e-db391522ba24" # the D1 database ID from the Cloudflare dashboard
 migrations_dir = "migrations"
 
 # Every Claude call runs inside this Workflow. Cloudflare creates it on deploy.
@@ -26,7 +26,7 @@ class_name = "ClaudeWorkflow"
 crons = ["*/15 * * * *"]
 
 [vars]
-GUILD_ID = ""               # SET ME: your Discord server ID
+GUILD_ID = "1578426746783531008" # your Discord server ID
 TEAM_ROLE_ID = ""           # SET ME: the ID of the "Team" role
 DISCORD_APPLICATION_ID = "1578543741864640653" # the application ID from the Discord developer portal
 TIMEZONE = "UTC"            # SET ME: e.g. "Europe/Lisbon" (an IANA time zone name)
