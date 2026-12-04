@@ -147,7 +147,7 @@ You don't need to create any tables. The bot creates them itself when it's deplo
    - `TIMEZONE`: your time zone, written like `Europe/Lisbon` or `America/New_York` (find
      yours in the "TZ identifier" column of
      https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
-4. Check the other settings (times, currency, expense split and categories; see
+4. Check the other settings (times, currency and expense categories; see
    [Changing settings](#changing-settings)) and change them if you like.
 5. Click **Commit changes**, choose **Commit directly to the main branch**, and confirm.
 
@@ -282,7 +282,7 @@ only to you.
 | `/expense add` | Log a shared expense: amount, category, note, who paid, currency, date. |
 | `/expense list` | Expenses for a month. |
 | `/expense delete` | Delete an expense (can be undone). |
-| `/expense summary` | Totals by category and by who paid, and who owes whom. |
+| `/expense summary` | Totals for a month by category and by who paid. |
 | `/decide` | Record a decision (posted in #decisions). |
 | `/decisions` | List or search decisions. |
 | `/decision revoke` | Revoke a decision. It stays on record, marked revoked. |
@@ -333,15 +333,12 @@ request is merged, Workers Builds deploys the change within a few minutes.
 | `WEEKLY_TIME` | Time of the weekly report. | `"10:00"` |
 | `VOTE_HOURS` | How long the priority vote stays open. | `"24"` |
 | `CURRENCY` | Default currency for expenses (three-letter code). | `"EUR"` |
-| `EXPENSE_SPLIT` | How shared costs split between the two of you, in percent. | `"50/50"` |
 | `EXPENSE_CATEGORIES` | Expense categories, separated by commas. | `"Software,Hosting,Other"` |
 
 Notes:
 
 - The bot checks the schedule every 15 minutes, so posts go out within 15 minutes of the
   times you set.
-- `EXPENSE_SPLIT`: the first number is for whoever used the bot first, the second for the
-  other person. `/expense summary` always shows who gets which share.
 - After changing `EXPENSE_CATEGORIES`, the slash commands are updated by the next build.
   Expenses already logged keep their old category.
 - If a setting is wrong, the bot replies with what to fix instead of running.
