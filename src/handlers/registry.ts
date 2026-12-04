@@ -1,6 +1,9 @@
+import { proposalAppliers } from "../proposals";
 import { adminCommands, adminModals } from "./admin";
 import { checkinCommands, checkinComponents, checkinModals } from "./checkin";
 import type { CommandHandler, ComponentHandler, ModalHandler } from "./context";
+import { decisionApplier, decisionCommands } from "./decisions";
+import { expenseApplier, expenseCommands } from "./expenses";
 import { graphCommands } from "./graph";
 import { proposalComponents } from "./proposals";
 import { voteComponents } from "./vote";
@@ -13,6 +16,8 @@ export const commandHandlers: Record<string, CommandHandler> = {
   ...adminCommands,
   ...graphCommands,
   ...checkinCommands,
+  ...expenseCommands,
+  ...decisionCommands,
   setup: setupCommand,
 };
 
@@ -29,3 +34,7 @@ export const modalHandlers: Record<string, ModalHandler> = {
   ...adminModals,
   ...checkinModals,
 };
+
+/** What Confirm does for each kind of proposal. */
+proposalAppliers.decision = decisionApplier;
+proposalAppliers.expense = expenseApplier;

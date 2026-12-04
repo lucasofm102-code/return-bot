@@ -267,8 +267,9 @@ describe("check-in", () => {
 });
 
 describe("proposals from a check-in", () => {
+  const realExpenseApplier = proposalAppliers.expense;
   afterEach(() => {
-    delete proposalAppliers.expense;
+    proposalAppliers.expense = realExpenseApplier;
   });
 
   it("saves decisions and expenses as proposals with Confirm and Dismiss buttons", async () => {
@@ -310,16 +311,11 @@ describe("proposals from a check-in", () => {
     expect(await getProposal(deps.db, 1)).toMatchObject({ status: "dismissed", resolvedBy: SAM });
     expect((await run(deps, component("prop:ok:1", { message }))).data.content).toContain(`P1 was already dismissed by <@${SAM}>`);
 
-    // Without an applier for expenses, Confirm saves nothing.
-    expect((await run(deps, component("prop:ok:2", { message }))).data.content).toContain("isn't available yet");
-    expect((await getProposal(deps.db, 2))!.status).toBe("pending");
-
-    // With one, it confirms once.
-    proposalAppliers.expense = async () => ({ ok: true, entityId: 7, batchId: "none", label: "expense #7" });
+    // Confirm saves it once (the expense itself is tested with the expense commands).
     const confirmed = await run(deps, component("prop:ok:2", { message }));
     expect(confirmed.type).toBe(7);
-    expect(confirmed.data.components[1].components).toEqual([expect.objectContaining({ label: "✓ P2: expense #7", disabled: true })]);
-    expect(await getProposal(deps.db, 2)).toMatchObject({ status: "confirmed", entityId: 7, resolvedBy: ALEX });
+    expect(confirmed.data.components[1].components).toEqual([expect.objectContaining({ label: "✓ P2: expense #1", disabled: true })]);
+    expect(await getProposal(deps.db, 2)).toMatchObject({ status: "confirmed", entityId: 1, resolvedBy: ALEX });
     expect((await run(deps, component("prop:ok:2", { message }))).data.content).toContain("already confirmed");
   });
 
