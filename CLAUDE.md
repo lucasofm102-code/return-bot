@@ -54,6 +54,8 @@ Claude call inside a Cloudflare Workflow, and uses one cron trigger (`*/15 * * *
 - `src/commands/definitions.ts`: slash command definitions (registered by `scripts/register-commands.ts`)
 - `src/db/`: change log, settings, members, job runs
 - `src/tasks/`: task model, pinned board, import parser; `src/after-change.ts` posts to #changelog and refreshes the board after every change
+- `src/checkin/`: check-ins (`job.ts` applies Claude's reading after validating it) and the morning post
+- `src/proposals.ts`: decisions, expenses and tasks waiting for a Confirm button
 - `src/claude/`: Claude wrapper, schemas and prompts
 - `src/workflows/`: the Workflow class and Claude job handlers
 - `src/scheduler/`: which jobs are due in `TIMEZONE`, and the job registry

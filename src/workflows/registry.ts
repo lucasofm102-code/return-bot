@@ -1,10 +1,15 @@
+import { checkinJob } from "../checkin/job";
+import { morningJob } from "../checkin/morning";
 import type { JobContext, JobHandler } from "./runtime";
 import type { JobMap, JobParams, JobType } from "./types";
 
 type Handlers = { [K in JobType]: JobHandler<{ type: K } & JobMap[K]> };
 
 /** Each feature registers its Claude job handler here. */
-export const jobHandlers: Handlers = {};
+export const jobHandlers: Handlers = {
+  checkin: checkinJob,
+  morning_post: morningJob,
+};
 
 export async function runJob(params: JobParams, ctx: JobContext): Promise<void> {
   const type = (params as { type: string }).type;

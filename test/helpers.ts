@@ -7,6 +7,8 @@ import { loadConfig, type Config } from "../src/config";
 import { upsertMember } from "../src/db/members";
 import type { Deps, JobStarter } from "../src/deps";
 import { DiscordApi } from "../src/discord/api";
+import { runJob } from "../src/workflows/registry";
+import { immediateSteps, type StepRunner } from "../src/workflows/runtime";
 import type { JobParams } from "../src/workflows/types";
 
 export const GUILD = "100000000000000001";
@@ -139,10 +141,21 @@ export class FakeClaude implements ClaudeClient {
 
 export class FakeJobs implements JobStarter {
   readonly started: Array<{ id: string; params: JobParams }> = [];
+  /** Started but not yet run by runStartedJobs. */
+  readonly queued: Array<{ id: string; params: JobParams }> = [];
   async start(id: string, params: JobParams): Promise<"started" | "exists"> {
     if (this.started.some((s) => s.id === id)) return "exists";
     this.started.push({ id, params });
+    this.queued.push({ id, params });
     return "started";
+  }
+}
+
+/** Runs every Workflow job started so far, the way the Workflow would (steps run once, in order). */
+export async function runStartedJobs(deps: TestDeps, steps: StepRunner = immediateSteps): Promise<void> {
+  while (deps.fakeJobs.queued.length) {
+    const job = deps.fakeJobs.queued.shift()!;
+    await runJob(job.params, { deps, step: steps, instanceId: job.id });
   }
 }
 

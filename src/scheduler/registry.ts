@@ -1,4 +1,4 @@
-import type { Deps } from "../deps";
+import { instanceId, type Deps } from "../deps";
 import { sendDueTomorrowReminders } from "../reminders";
 
 export interface ScheduledRunContext {
@@ -11,8 +11,11 @@ export interface ScheduledRunContext {
 
 export type ScheduledJob = (deps: Deps, ctx: ScheduledRunContext) => Promise<void>;
 
-/** Daily at CHECKIN_TIME. */
+/** Daily at CHECKIN_TIME: the morning post (a Claude Workflow) and due-tomorrow reminder DMs. */
 async function checkinJob(deps: Deps, ctx: ScheduledRunContext): Promise<void> {
+  // A manual run gets its own Workflow instance; the scheduled one runs once per day.
+  const id = ctx.manual ? instanceId("morning", ctx.runKey, "manual", ctx.now.getTime()) : instanceId("morning", ctx.runKey);
+  await deps.jobs.start(id, { type: "morning_post", date: ctx.runKey });
   await sendDueTomorrowReminders(deps, ctx.runKey);
 }
 
