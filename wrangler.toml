@@ -1,0 +1,39 @@
+# Cloudflare Worker configuration for the Return Agency bot.
+# Values marked "SET ME" must be filled in before the first deploy (see README).
+name = "return-bot"
+main = "src/index.ts"
+compatibility_date = "2026-08-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# The D1 database that holds tasks, the change log and everything else.
+[[d1_databases]]
+binding = "DB"
+database_name = "return-bot"
+database_id = "00000000-0000-0000-0000-000000000000" # SET ME: the D1 database ID from the Cloudflare dashboard
+migrations_dir = "migrations"
+
+# Every Claude call runs inside this Workflow. Cloudflare creates it on deploy.
+[[workflows]]
+name = "return-bot-claude"
+binding = "CLAUDE_WORKFLOW"
+class_name = "ClaudeWorkflow"
+
+# One cron trigger: the bot checks every 15 minutes which scheduled jobs are due.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+GUILD_ID = ""               # SET ME: your Discord server ID
+TEAM_ROLE_ID = ""           # SET ME: the ID of the "Team" role
+DISCORD_APPLICATION_ID = "" # SET ME: the application ID from the Discord developer portal
+TIMEZONE = "UTC"            # SET ME: e.g. "Europe/Lisbon" (an IANA time zone name)
+CHECKIN_TIME = "10:00"      # daily check-in post, 24-hour clock, in TIMEZONE
+WEEKLY_DAY = "Monday"       # day of the weekly report and priority vote
+WEEKLY_TIME = "10:00"       # time of the weekly report, in TIMEZONE
+VOTE_HOURS = "24"           # how long the priority vote stays open
+CURRENCY = "EUR"            # default currency for expenses
+EXPENSE_SPLIT = "50/50"     # how shared costs split between the two team members
+EXPENSE_CATEGORIES = "Software,Hosting,Hardware,Content,Marketing,Other"
