@@ -61,6 +61,7 @@ const report = {
   blockers: "• #4 waits for the printer",
   decisions: "• Raise our day rate",
   spending: "• Software: 49.00 EUR",
+  notes: "No calls this week.",
 };
 
 describe("vote counting", () => {
@@ -131,6 +132,7 @@ describe("weekly report", () => {
       "⛔ Blockers (1)",
       "🧭 Decisions (1)",
       "💸 Spending (49.00 EUR)",
+      "📝 Call notes (0)",
     ]);
     expect(embedCharacters(reportMsg.embeds)).toBeLessThanOrEqual(6000);
     expect(charts.map((c: any) => c.title)).toEqual(["Open tasks by person", "Open tasks by priority", "Opened vs closed (8 weeks)", "Spending by category (this month)"]);

@@ -119,6 +119,7 @@ export function taskCommandDefinitions(): RESTPostAPIChatInputApplicationCommand
     slash("admin", "Admin tools", [
       subcommand("import", "Import tasks from a pasted list"),
       subcommand("run", "Run a scheduled job now", [opt.string("job", "Which job", { required: true, choices: JOB_CHOICES })]),
+      subcommand("export", "Download every table as CSV files"),
     ]),
     slash("graph", "Show a chart", [opt.string("chart", "Which chart", { required: true, choices: CHART_CHOICES })]),
   ];
@@ -168,6 +169,19 @@ export function moneyCommandDefinitions(config: CommandConfig): RESTPostAPIChatI
   ];
 }
 
+export function notesCommandDefinitions(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  return [
+    slash("notes", "Call notes", [
+      subcommand("upload", "Turn a call transcript into notes (.txt, .md, .vtt or .srt)", [
+        opt.attachment("file", "The transcript file, e.g. from NotesBot or DiscMeet", true),
+      ]),
+      subcommand("rolling", "Download the notes of recent calls as one Markdown file", [
+        opt.integer("weeks", "How many weeks back (default 4, at most 12)"),
+      ]),
+    ]),
+  ];
+}
+
 export function commandDefinitions(config: CommandConfig): RESTPutAPIApplicationGuildCommandsJSONBody {
-  return [...taskCommandDefinitions(), ...checkinCommandDefinitions(), ...moneyCommandDefinitions(config)];
+  return [...taskCommandDefinitions(), ...checkinCommandDefinitions(), ...moneyCommandDefinitions(config), ...notesCommandDefinitions()];
 }

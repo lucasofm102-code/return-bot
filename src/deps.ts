@@ -20,6 +20,8 @@ export interface Deps {
   claude: ClaudeClient;
   jobs: JobStarter;
   now: () => Date;
+  /** Plain HTTP, for downloading uploaded files from Discord's CDN. */
+  http: typeof fetch;
 }
 
 /** Workflow instance IDs allow letters, digits, "-" and "_" (max 100 characters). */
@@ -60,5 +62,6 @@ export function createDeps(env: Env): Deps {
     },
     jobs: new WorkflowJobStarter(env.CLAUDE_WORKFLOW),
     now: () => new Date(),
+    http: (input, init) => fetch(input, init),
   };
 }

@@ -1,5 +1,6 @@
 import { checkinJob } from "../checkin/job";
 import { morningJob } from "../checkin/morning";
+import { notesJob } from "../notes/job";
 import { weeklyJob } from "../weekly/job";
 import type { JobContext, JobHandler } from "./runtime";
 import type { JobMap, JobParams, JobType } from "./types";
@@ -11,6 +12,7 @@ export const jobHandlers: Handlers = {
   checkin: checkinJob,
   morning_post: morningJob,
   weekly_report: weeklyJob,
+  notes: notesJob,
 };
 
 export async function runJob(params: JobParams, ctx: JobContext): Promise<void> {

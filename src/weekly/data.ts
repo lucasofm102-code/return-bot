@@ -2,7 +2,7 @@
 import type { Deps } from "../deps";
 import { listMembers, type Member } from "../db/members";
 import { rowToTask, listTasks, type Task } from "../tasks/model";
-import { addDays, zonedTimeToUtc } from "../time";
+import { addDays, localDate, zonedTimeToUtc } from "../time";
 
 export interface DecisionLine {
   id: number;
@@ -15,6 +15,13 @@ export interface SpendingLine {
   currency: string;
   category: string;
   cents: number;
+}
+
+export interface NoteLine {
+  id: number;
+  date: string;
+  title: string;
+  summary: string;
 }
 
 export interface WeeklyData {
@@ -31,6 +38,7 @@ export interface WeeklyData {
   open: Task[];
   decisions: DecisionLine[];
   spending: SpendingLine[];
+  notes: NoteLine[];
 }
 
 export async function gatherWeekly(deps: Deps, date: string): Promise<WeeklyData> {
@@ -45,7 +53,7 @@ export async function gatherWeekly(deps: Deps, date: string): Promise<WeeklyData
       .all<Record<string, unknown>>();
     return results.map(rowToTask);
   };
-  const [members, done, added, open, decisions, spending] = await Promise.all([
+  const [members, done, added, open, decisions, spending, notes] = await Promise.all([
     listMembers(deps.db),
     tasksIn("completed_at", "AND status = 'done'"),
     tasksIn("created_at"),
@@ -60,6 +68,10 @@ export async function gatherWeekly(deps: Deps, date: string): Promise<WeeklyData
       )
       .bind(from, date)
       .all<{ currency: string; category: string; cents: number }>(),
+    deps.db
+      .prepare("SELECT id, created_at, summary_json FROM notes WHERE status = 'done' AND created_at >= ? AND created_at < ? ORDER BY id")
+      .bind(fromIso, toIso)
+      .all<{ id: number; created_at: string; summary_json: string | null }>(),
   ]);
   return {
     date,
@@ -73,6 +85,10 @@ export async function gatherWeekly(deps: Deps, date: string): Promise<WeeklyData
     open,
     decisions: decisions.results.map((d) => ({ id: d.id, text: d.text, status: d.status, createdBy: d.created_by })),
     spending: spending.results.map((s) => ({ currency: s.currency, category: s.category, cents: Number(s.cents) })),
+    notes: notes.results.map((n) => {
+      const summary = n.summary_json ? (JSON.parse(n.summary_json) as { title?: string; summary?: string }) : {};
+      return { id: n.id, date: localDate(new Date(n.created_at), tz), title: summary.title ?? "Call", summary: (summary.summary ?? "").slice(0, 1500) };
+    }),
   };
 }
 

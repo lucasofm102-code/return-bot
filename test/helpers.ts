@@ -49,6 +49,12 @@ export class FakeDiscord {
   readonly requests: RecordedRequest[] = [];
   private nextId = 1000;
   private responders: DiscordResponder[] = [];
+  private readonly files = new Map<string, string>();
+
+  /** Makes a file downloadable at a CDN URL (for uploaded attachments). */
+  serveFile(url: string, content: string): void {
+    this.files.set(url, content);
+  }
 
   /** Add a custom answer for some requests (checked before the defaults). */
   on(responder: DiscordResponder): void {
@@ -57,6 +63,11 @@ export class FakeDiscord {
 
   readonly fetch: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname !== "discord.com") {
+      const file = this.files.get(url.href);
+      this.requests.push({ method: init?.method ?? "GET", path: url.href, body: undefined });
+      return file === undefined ? new Response("Not found", { status: 404 }) : new Response(file);
+    }
     const path = url.pathname.replace(/^\/api\/v10/, "");
     let body: any = undefined;
     if (init?.body instanceof FormData) {
@@ -180,6 +191,7 @@ export function makeDeps(opts: { config?: Config; now?: string } = {}): TestDeps
     claude: fakeClaude,
     jobs: fakeJobs,
     now: () => now,
+    http: fakeDiscord.fetch,
     fakeDiscord,
     fakeClaude,
     fakeJobs,
@@ -248,6 +260,15 @@ export const num = (name: string, value: number): Opt => ({ name, type: 10, valu
 export const bool = (name: string, value: boolean): Opt => ({ name, type: 5, value });
 export const userOpt = (name: string, value: string): Opt => ({ name, type: 6, value });
 export const attachmentOpt = (name: string, value: string): Opt => ({ name, type: 11, value });
+
+export function resolvedAttachment(a: { id: string; filename: string; content: string; url?: string; size?: number }) {
+  const url = a.url ?? `https://cdn.discordapp.com/attachments/1/2/${a.filename}`;
+  return {
+    attachments: {
+      [a.id]: { id: a.id, filename: a.filename, size: a.size ?? new TextEncoder().encode(a.content).length, url, proxy_url: url, content_type: "text/plain" },
+    },
+  };
+}
 
 export function resolvedMembers(...users: Array<{ id: string; roles: string[]; name: string }>) {
   return {

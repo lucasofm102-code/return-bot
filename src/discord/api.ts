@@ -101,9 +101,9 @@ export class DiscordApi {
   }
 
   /** Opens (or reuses) a DM channel with the user and sends the message there. */
-  async sendDm(userId: string, body: MessageBody): Promise<APIMessage> {
+  async sendDm(userId: string, body: MessageBody, files?: FileAttachment[]): Promise<APIMessage> {
     const channel = await this.request<{ id: string }>("POST", "/users/@me/channels", { recipient_id: userId });
-    return this.sendMessage(channel.id, body);
+    return this.sendMessage(channel.id, body, files);
   }
 
   // Guild ----------------------------------------------------------------------
