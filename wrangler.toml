@@ -28,7 +28,7 @@ crons = ["*/15 * * * *"]
 [vars]
 GUILD_ID = ""               # SET ME: your Discord server ID
 TEAM_ROLE_ID = ""           # SET ME: the ID of the "Team" role
-DISCORD_APPLICATION_ID = "" # SET ME: the application ID from the Discord developer portal
+DISCORD_APPLICATION_ID = "1578543741864640653" # the application ID from the Discord developer portal
 TIMEZONE = "UTC"            # SET ME: e.g. "Europe/Lisbon" (an IANA time zone name)
 CHECKIN_TIME = "10:00"      # daily check-in post, 24-hour clock, in TIMEZONE
 WEEKLY_DAY = "Monday"       # day of the weekly report and priority vote
