@@ -66,3 +66,17 @@ export const morningSchema = z.object({
     .describe("Up to three open tasks to focus on today, most important first"),
 });
 export type MorningAnalysis = z.infer<typeof morningSchema>;
+
+const section = (what: string) =>
+  z.string().describe(`${what}. Under 500 characters. Short lines starting with "• " are fine. Say so briefly if there is nothing.`);
+
+export const weeklySchema = z.object({
+  summary: z.string().describe("Two or three plain sentences on the week as a whole"),
+  done: section("What got finished"),
+  added: section("What new work came in"),
+  overdue: section("What is overdue and needs attention"),
+  blockers: section("What is blocked, and on what"),
+  decisions: section("Decisions made this week"),
+  spending: section("Spending this week"),
+});
+export type WeeklyAnalysis = z.infer<typeof weeklySchema>;

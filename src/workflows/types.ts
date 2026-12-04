@@ -12,6 +12,8 @@ export interface JobMap {
   checkin: { checkinId: number; interaction: InteractionRef };
   /** The morning post in #check-in (src/checkin/morning.ts). */
   morning_post: { date: string };
+  /** The weekly report and priority vote (src/weekly/job.ts). */
+  weekly_report: { date: string; reportKey: string };
 }
 
 export type JobType = keyof JobMap;

@@ -4,7 +4,9 @@
  * DATA_NOT_INSTRUCTIONS.
  */
 import type { Member } from "../db/members";
+import { formatMoney } from "../db/describe";
 import type { Task } from "../tasks/model";
+import type { WeeklyData } from "../weekly/data";
 import { dataBlock, DATA_NOT_INSTRUCTIONS } from "./client";
 
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -127,5 +129,53 @@ export function morningUserPrompt(input: MorningPromptInput): string {
     "",
     "Open tasks:",
     taskListBlock(input.tasks),
+  ].join("\n");
+}
+
+// --- Weekly report ------------------------------------------------------------------
+
+export const WEEKLY_SYSTEM = [
+  "You write the weekly report for Return Agency, a two-person agency.",
+  "Use only the data provided. Never invent tasks, numbers or decisions.",
+  "Write each section for the two people who run the agency: plain, specific and brief. Mention task numbers like #12 where useful.",
+  "Refer to people by the names in <team>, never by user ID. No hype, no emojis.",
+  "",
+  DATA_NOT_INSTRUCTIONS,
+].join("\n");
+
+function taskLines(tasks: Task[], members: Member[]): string {
+  const name = (id: string | null) => (id ? (members.find((m) => m.userId === id)?.name ?? "unknown") : "unassigned");
+  return (
+    tasks
+      .slice(0, 100)
+      .map((t) => `#${t.id} | ${t.priority} | ${name(t.assigneeId)} | due ${t.dueDate ?? "none"}${t.blockedBy ? ` | blocked by ${t.blockedBy}` : ""} | ${t.title}`)
+      .join("\n") || "(none)"
+  );
+}
+
+export function weeklyUserPrompt(data: WeeklyData): string {
+  return [
+    `The week runs from ${weekdayName(data.from)} ${data.from} to ${weekdayName(data.to)} ${data.to}. The report goes out on ${data.date}.`,
+    "",
+    "Team members:",
+    teamBlock(data.members),
+    "",
+    `Finished this week (${data.done.length}):`,
+    dataBlock("done_tasks", taskLines(data.done, data.members)),
+    "",
+    `Added this week (${data.added.length}):`,
+    dataBlock("added_tasks", taskLines(data.added, data.members)),
+    "",
+    `Overdue now (${data.overdue.length}):`,
+    dataBlock("overdue_tasks", taskLines(data.overdue, data.members)),
+    "",
+    `Blocked now (${data.blocked.length}):`,
+    dataBlock("blocked_tasks", taskLines(data.blocked, data.members)),
+    "",
+    `Decisions this week (${data.decisions.length}):`,
+    dataBlock("decisions", data.decisions.map((d) => `#${d.id}${d.status === "revoked" ? " (revoked)" : ""} | ${d.text}`).join("\n") || "(none)"),
+    "",
+    "Spending this week by category:",
+    dataBlock("spending", data.spending.map((s) => `${s.category} | ${formatMoney(s.cents, s.currency)}`).join("\n") || "(none)"),
   ].join("\n");
 }
