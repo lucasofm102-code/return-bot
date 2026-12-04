@@ -149,7 +149,7 @@ export function moneyCommandDefinitions(config: CommandConfig): RESTPostAPIChatI
       ]),
       subcommand("list", "List expenses for a month", [opt.string("month", MONTH_HELP)]),
       subcommand("delete", "Delete an expense (can be undone)", [opt.integer("id", "Expense number", true)]),
-      subcommand("summary", "Totals by category and payer, and who owes whom", [opt.string("month", MONTH_HELP)]),
+      subcommand("summary", "Totals by category and by who paid", [opt.string("month", MONTH_HELP)]),
     ]),
     slash("decide", "Record a decision (posted in #decisions)", [
       opt.string("text", "The decision", { required: true, max_length: 1000 }),

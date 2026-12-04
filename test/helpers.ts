@@ -29,7 +29,6 @@ export function testConfig(overrides: Partial<Record<string, string>> = {}): Con
     WEEKLY_TIME: "10:00",
     VOTE_HOURS: "24",
     CURRENCY: "EUR",
-    EXPENSE_SPLIT: "50/50",
     EXPENSE_CATEGORIES: "Software,Hosting,Hardware,Content,Marketing,Other",
     ...overrides,
   });

@@ -57,7 +57,7 @@ Claude call inside a Cloudflare Workflow, and uses one cron trigger (`*/15 * * *
 - `src/checkin/`: check-ins (`job.ts` applies Claude's reading after validating it) and the morning post
 - `src/proposals.ts`: decisions, expenses and tasks waiting for a Confirm button
 - `src/weekly/`: weekly report (`job.ts`, `report.ts`) and the priority vote (`vote.ts`, closed by the cron tick)
-- `src/money/`: expenses (in cents) and settle-up maths; `src/decisions/`: decisions (revoked ones stay on record)
+- `src/money/`: expenses (in cents); `src/decisions/`: decisions (revoked ones stay on record)
 - `src/notes/`: call transcripts (`transcript.ts` strips VTT/SRT timing; the text is saved before the Workflow starts), the notes job, the #notes post with Confirm and Add all, and `/notes rolling`
 - `src/export.ts`: `/admin export`, every table as CSV (formula-safe), spread over messages within Discord's file limits
 - `src/claude/`: Claude wrapper, schemas and prompts

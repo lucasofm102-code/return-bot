@@ -35,5 +35,4 @@ WEEKLY_DAY = "Monday"       # day of the weekly report and priority vote
 WEEKLY_TIME = "10:00"       # time of the weekly report, in TIMEZONE
 VOTE_HOURS = "24"           # how long the priority vote stays open
 CURRENCY = "EUR"            # default currency for expenses
-EXPENSE_SPLIT = "50/50"     # how shared costs split between the two team members
 EXPENSE_CATEGORIES = "Software,Hosting,Hardware,Content,Marketing,Other"

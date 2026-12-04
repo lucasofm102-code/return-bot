@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, loadConfig, parseExpenseSplit } from "../src/config";
+import { ConfigError, loadConfig } from "../src/config";
 import { customId, parseCustomId } from "../src/discord/custom-id";
 import { chunkLines, fitLines, truncate } from "../src/discord/limits";
 import { testConfig } from "./helpers";
@@ -7,7 +7,7 @@ import { testConfig } from "./helpers";
 describe("configuration", () => {
   it("parses the defaults", () => {
     const config = testConfig();
-    expect(config).toMatchObject({ weeklyDay: 1, voteHours: 24, currency: "EUR", expenseSplit: [50, 50] });
+    expect(config).toMatchObject({ weeklyDay: 1, voteHours: 24, currency: "EUR" });
     expect(config.expenseCategories).toEqual(["Software", "Hosting", "Hardware", "Content", "Marketing", "Other"]);
   });
 
@@ -23,13 +23,6 @@ describe("configuration", () => {
       expect(problems).toContain("CHECKIN_TIME");
       expect(problems).toContain("WEEKLY_DAY");
     }
-  });
-
-  it("parses expense splits", () => {
-    expect(parseExpenseSplit("60/40")).toEqual([60, 40]);
-    expect(parseExpenseSplit("50 / 50")).toEqual([50, 50]);
-    expect(parseExpenseSplit("50")).toBeNull();
-    expect(parseExpenseSplit("-1/2")).toBeNull();
   });
 });
 
