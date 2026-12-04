@@ -175,6 +175,17 @@ export async function changeTask(
   return updateEntity(db, "task", current.id, values, meta);
 }
 
+/** "#3" or "3" must be an existing task; anything else is a free-text reason. */
+export async function normaliseBlockedBy(db: D1Database, text: string, selfId: number): Promise<{ ok: true; value: string } | { ok: false; message: string }> {
+  const trimmed = text.trim();
+  const ref = /^#?(\d+)$/.exec(trimmed);
+  if (!ref) return trimmed ? { ok: true, value: truncate(trimmed, 200) } : { ok: false, message: "Say what the task is blocked by." };
+  const id = Number(ref[1]);
+  if (id === selfId) return { ok: false, message: "A task can't block itself." };
+  if (!(await getTask(db, id))) return { ok: false, message: `There's no task #${id}.` };
+  return { ok: true, value: `#${id}` };
+}
+
 export function rowAsTask(row: Row | null): Task | null {
   return row ? rowToTask(row) : null;
 }

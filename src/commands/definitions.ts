@@ -102,6 +102,10 @@ export function taskCommandDefinitions(): RESTPostAPIChatInputApplicationCommand
         opt.string("by", "What blocks it: another task like #3, or a short reason", { required: true, max_length: 200 }),
       ]),
       subcommand("show", "Show a task and its recent changes", [taskId()]),
+      subcommand("update", "Describe progress on a task in your own words; I update it", [
+        taskId(),
+        opt.string("text", "What happened, e.g. 'sent the draft, waiting on feedback until Friday'", { required: true, max_length: 4000 }),
+      ]),
     ]),
     slash("tasks", "List tasks", [
       opt.boolean("mine", "Only my tasks"),
@@ -120,6 +124,14 @@ export function taskCommandDefinitions(): RESTPostAPIChatInputApplicationCommand
   ];
 }
 
+export function checkinCommandDefinitions(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  return [
+    slash("checkin", "Check in: what you did, what's next, what's blocking (opens a form)", [
+      opt.string("text", "Your update, if you'd rather type it here than in the form", { max_length: 4000 }),
+    ]),
+  ];
+}
+
 export function commandDefinitions(_config: CommandConfig): RESTPutAPIApplicationGuildCommandsJSONBody {
-  return [...taskCommandDefinitions()];
+  return [...taskCommandDefinitions(), ...checkinCommandDefinitions()];
 }

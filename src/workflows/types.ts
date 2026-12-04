@@ -6,11 +6,13 @@ export interface InteractionRef {
   ephemeral?: boolean;
 }
 
-/**
- * Every kind of Claude job, by type name. Each feature adds its own entry, e.g.
- * `checkin: { checkinId: number; interaction: InteractionRef }`.
- */
-export interface JobMap {}
+/** Every kind of Claude job, by type name. Each feature adds its own entry. */
+export interface JobMap {
+  /** A check-in or /task update (src/checkin/job.ts). */
+  checkin: { checkinId: number; interaction: InteractionRef };
+  /** The morning post in #check-in (src/checkin/morning.ts). */
+  morning_post: { date: string };
+}
 
 export type JobType = keyof JobMap;
 export type JobParams = { [K in JobType]: { type: K } & JobMap[K] }[JobType];
