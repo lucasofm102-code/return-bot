@@ -102,6 +102,8 @@ describe("dispatcher", () => {
   it("runs due jobs once per day, and every-tick jobs every time", async () => {
     const deps = makeDeps();
     const calls: string[] = [];
+    const saved = { ...scheduledJobs };
+    for (const key of Object.keys(scheduledJobs)) delete scheduledJobs[key];
     scheduledJobs.checkin = async (_d, ctx) => void calls.push(`checkin ${ctx.runKey}`);
     scheduledJobs.tick = async () => void calls.push("tick");
     try {
@@ -109,8 +111,8 @@ describe("dispatcher", () => {
       await runScheduled(deps, new Date("2026-12-04T10:15:00Z"));
       expect(calls).toEqual(["checkin 2026-12-04", "tick", "tick"]);
     } finally {
-      delete scheduledJobs.checkin;
-      delete scheduledJobs.tick;
+      for (const key of Object.keys(scheduledJobs)) delete scheduledJobs[key];
+      Object.assign(scheduledJobs, saved);
     }
   });
 });
