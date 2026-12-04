@@ -132,6 +132,42 @@ export function checkinCommandDefinitions(): RESTPostAPIChatInputApplicationComm
   ];
 }
 
-export function commandDefinitions(_config: CommandConfig): RESTPutAPIApplicationGuildCommandsJSONBody {
-  return [...taskCommandDefinitions(), ...checkinCommandDefinitions()];
+const MONTH_HELP = "Month: 2026-12, this, last or all (default: this month)";
+
+export function moneyCommandDefinitions(config: CommandConfig): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
+  const categories = choices(config.expenseCategories.slice(0, 25).map((c) => [c, c]));
+  return [
+    slash("expense", "Shared expenses", [
+      subcommand("add", "Log an expense", [
+        opt.number("amount", "How much, e.g. 12.50", { required: true, min_value: 0.01 }),
+        opt.string("category", "Category", { required: true, choices: categories }),
+        opt.string("note", "What it was for", { required: true, max_length: 300 }),
+        opt.user("paid_by", "Who paid (default: you)"),
+        opt.string("currency", "Three-letter currency code (default: the team currency)", { max_length: 3 }),
+        opt.string("date", "When: 2026-12-03, today or yesterday (default: today)"),
+      ]),
+      subcommand("list", "List expenses for a month", [opt.string("month", MONTH_HELP)]),
+      subcommand("delete", "Delete an expense (can be undone)", [opt.integer("id", "Expense number", true)]),
+      subcommand("summary", "Totals by category and by who paid", [opt.string("month", MONTH_HELP)]),
+    ]),
+    slash("decide", "Record a decision (posted in #decisions)", [
+      opt.string("text", "The decision", { required: true, max_length: 1000 }),
+      opt.integer("task", "Related task number"),
+    ]),
+    slash("decisions", "List or search decisions", [
+      opt.string("search", "Words to look for", { max_length: 100 }),
+      opt.integer("last", "How many to show (default 10, at most 25)"),
+      opt.boolean("include_revoked", "Include revoked decisions"),
+    ]),
+    slash("decision", "Change a decision", [
+      subcommand("revoke", "Revoke a decision (it stays on record, marked revoked)", [
+        opt.integer("id", "Decision number", true),
+        opt.string("reason", "Why it's revoked", { required: true, max_length: 500 }),
+      ]),
+    ]),
+  ];
+}
+
+export function commandDefinitions(config: CommandConfig): RESTPutAPIApplicationGuildCommandsJSONBody {
+  return [...taskCommandDefinitions(), ...checkinCommandDefinitions(), ...moneyCommandDefinitions(config)];
 }

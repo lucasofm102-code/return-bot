@@ -15,10 +15,10 @@ export function changelogMessages(events: EventRecord[], header: string): string
   return chunkLines(lines, LIMITS.content);
 }
 
-export async function postChangelog(deps: Deps, batchId: string, header?: string): Promise<void> {
+export async function postChangelog(deps: Deps, batchId: string, header?: string, known?: EventRecord[]): Promise<void> {
   const channelId = await getChannelId(deps.db, "changelog");
   if (!channelId) return;
-  const events = await listBatchEvents(deps.db, batchId);
+  const events = known ?? (await listBatchEvents(deps.db, batchId));
   if (events.length === 0) return;
   const first = events[0]!;
   const title = header ?? `**${sourceLabel(first.source)}** by ${first.actor === "system" ? "the bot" : `<@${first.actor}>`}`;
@@ -27,8 +27,16 @@ export async function postChangelog(deps: Deps, batchId: string, header?: string
   }
 }
 
-/** Posts the changelog entry for a batch and refreshes the board. Errors are logged, not thrown. */
+/**
+ * Posts the changelog entry for a batch and, if a task changed, refreshes the board.
+ * Errors are logged, not thrown.
+ */
 export async function afterChange(deps: Deps, batchId: string, header?: string): Promise<void> {
-  await postChangelog(deps, batchId, header).catch((err) => console.error("Posting to #changelog failed", err));
+  const events = await listBatchEvents(deps.db, batchId).catch((err) => {
+    console.error("Reading the change log failed", err);
+    return null;
+  });
+  await postChangelog(deps, batchId, header, events ?? undefined).catch((err) => console.error("Posting to #changelog failed", err));
+  if (events && !events.some((e) => e.entity === "task")) return;
   await refreshBoard(deps).catch((err) => console.error("Refreshing the task board failed", err));
 }
