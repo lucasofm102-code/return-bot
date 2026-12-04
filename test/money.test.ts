@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listEntityEvents } from "../src/db/changelog";
-import { upsertMember } from "../src/db/members";
 import { channelKey, setSetting } from "../src/db/settings";
 import { getExpense, parseMonth, parseSpentOn } from "../src/money/expenses";
-import { settleCurrency, settleUp, splitByWeights, type Payment } from "../src/money/settle";
 import { createProposals, getProposal } from "../src/proposals";
 import { handleInteraction } from "../src/router";
 import {
@@ -25,61 +23,6 @@ import {
   userOpt,
   type TestDeps,
 } from "./helpers";
-
-const pay = (paidBy: string, cents: number, currency = "EUR"): Payment => ({ paidBy, cents, currency });
-
-describe("settle-up maths", () => {
-  it("splits totals into whole cents that add up", () => {
-    expect(splitByWeights(1001, [50, 50])).toEqual([501, 500]);
-    expect(splitByWeights(1000, [60, 40])).toEqual([600, 400]);
-    expect(splitByWeights(1, [1, 1])).toEqual([1, 0]);
-    expect(splitByWeights(100, [1, 1, 1])).toEqual([34, 33, 33]);
-    expect(splitByWeights(999, [70, 30]).reduce((a, b) => a + b)).toBe(999);
-    expect(splitByWeights(500, [0, 0])).toEqual([0, 0]);
-  });
-
-  it("50/50: the one who paid less owes half the difference", () => {
-    const s = settleCurrency("EUR", [pay(ALEX, 10000), pay(SAM, 2000)], [ALEX, SAM], [50, 50]);
-    expect(s.total).toBe(12000);
-    expect(s.balances).toEqual([
-      { userId: ALEX, paid: 10000, share: 6000, net: 4000 },
-      { userId: SAM, paid: 2000, share: 6000, net: -4000 },
-    ]);
-    expect(s.transfers).toEqual([{ from: SAM, to: ALEX, cents: 4000 }]);
-  });
-
-  it("60/40 uses each person's share", () => {
-    const s = settleCurrency("EUR", [pay(SAM, 10000)], [ALEX, SAM], [60, 40]);
-    expect(s.transfers).toEqual([{ from: ALEX, to: SAM, cents: 6000 }]);
-  });
-
-  it("is all square when payments match the split", () => {
-    expect(settleCurrency("EUR", [pay(ALEX, 6000), pay(SAM, 4000)], [ALEX, SAM], [60, 40]).transfers).toEqual([]);
-    expect(settleCurrency("EUR", [], [ALEX, SAM], [50, 50]).transfers).toEqual([]);
-  });
-
-  it("handles odd cents without losing any", () => {
-    const s = settleCurrency("EUR", [pay(ALEX, 1001)], [ALEX, SAM], [50, 50]);
-    expect(s.balances.map((b) => b.share)).toEqual([501, 500]);
-    expect(s.transfers).toEqual([{ from: SAM, to: ALEX, cents: 500 }]);
-  });
-
-  it("settles each currency separately", () => {
-    const result = settleUp([pay(ALEX, 1000, "EUR"), pay(SAM, 3000, "USD")], [ALEX, SAM], [50, 50]);
-    expect(result.map((s) => [s.currency, s.transfers])).toEqual([
-      ["EUR", [{ from: SAM, to: ALEX, cents: 500 }]],
-      ["USD", [{ from: ALEX, to: SAM, cents: 1500 }]],
-    ]);
-  });
-
-  it("gives someone outside the split a share of zero", () => {
-    const s = settleCurrency("EUR", [pay(OUTSIDER, 1000)], [ALEX, SAM], [50, 50]);
-    expect(s.transfers).toEqual([
-      { from: ALEX, to: OUTSIDER, cents: 500 },
-      { from: SAM, to: OUTSIDER, cents: 500 },
-    ]);
-  });
-});
 
 describe("expense input", () => {
   it("reads dates and months", () => {
@@ -165,41 +108,40 @@ describe("/expense", () => {
     expect((await run(deps, command("expense", [sub("delete", [int("id", 9)])]))).data.content).toBe("There's no expense #9.");
   });
 
-  it("summarises by category and payer and says who owes whom", async () => {
+  it("summarises by category and by who paid", async () => {
     const deps = makeDeps();
     await seed(deps);
     const samPaid = { resolved: resolvedMembers({ id: SAM, roles: [TEAM_ROLE], name: "Sam" }) };
     await run(deps, add([num("amount", 100), str("category", "Hardware"), str("note", "Mic")]));
     await run(deps, add([num("amount", 20), str("category", "Software"), str("note", "Fonts"), userOpt("paid_by", SAM)], samPaid));
     await run(deps, add([num("amount", 30), str("category", "Software"), str("note", "Old"), str("date", "2026-11-02"), userOpt("paid_by", SAM)], samPaid));
+    await run(deps, add([num("amount", 15), str("category", "Hosting"), str("note", "Server"), str("currency", "USD")]));
 
     const month = await run(deps, command("expense", [sub("summary")]));
-    const d = month.data.embeds[0].description as string;
-    expect(month.data.embeds[0].title).toBe("Expense summary · December 2026");
-    expect(d).toContain("**By category**\n• Hardware: 100.00 EUR\n• Software: 20.00 EUR");
-    expect(d).toContain(`**By who paid**\n• <@${ALEX}>: 100.00 EUR\n• <@${SAM}>: 20.00 EUR`);
-    expect(d).toContain("**Settle up** (split 50/50: Alex 50, Sam 50)");
-    expect(d).toContain(`• <@${SAM}> owes <@${ALEX}> **40.00 EUR**`);
+    const embed = month.data.embeds[0];
+    expect(embed.title).toBe("Expense summary · December 2026");
+    expect(embed.description).toBe(
+      [
+        "**By category**",
+        "• Hardware: 100.00 EUR",
+        "• Software: 20.00 EUR",
+        "• Hosting: 15.00 USD",
+        "",
+        "**By who paid**",
+        `• <@${ALEX}>: 100.00 EUR`,
+        `• <@${SAM}>: 20.00 EUR`,
+        `• <@${ALEX}>: 15.00 USD`,
+      ].join("\n"),
+    );
+    expect(embed.footer.text).toBe("Total: 120.00 EUR + 15.00 USD");
+    expect(embed.description).not.toMatch(/owes|settle|split/i);
 
     const all = await run(deps, command("expense", [sub("summary", [str("month", "all")])]));
-    expect(all.data.embeds[0].description).toContain(`• <@${SAM}> owes <@${ALEX}> **25.00 EUR**`);
-  });
+    expect(all.data.embeds[0].description).toContain(`• <@${SAM}>: 50.00 EUR`);
+    expect(all.data.embeds[0].footer.text).toBe("Total: 150.00 EUR + 15.00 USD");
 
-  it("uses EXPENSE_SPLIT in the order members first used the bot", async () => {
-    const deps = makeDeps({ config: testConfig({ EXPENSE_SPLIT: "70/30" }) });
-    await seed(deps);
-    await run(deps, add([num("amount", 100), str("category", "Hardware"), str("note", "Mic")]));
-    const d = (await run(deps, command("expense", [sub("summary")]))).data.embeds[0].description as string;
-    expect(d).toContain("(split 70/30: Alex 70, Sam 30)");
-    expect(d).toContain(`• <@${SAM}> owes <@${ALEX}> **30.00 EUR**`);
-  });
-
-  it("can't settle up until both members have used the bot", async () => {
-    const deps = makeDeps();
-    await upsertMember(deps.db, { userId: ALEX, name: "Alex" });
-    await run(deps, add([num("amount", 10), str("category", "Hardware"), str("note", "Cable")]));
-    const d = (await run(deps, command("expense", [sub("summary")]))).data.embeds[0].description as string;
-    expect(d).toContain("needs both team members");
+    const empty = await run(deps, command("expense", [sub("summary", [str("month", "2026-01")])]));
+    expect(empty.data.embeds[0].description).toBe("No expenses.");
   });
 });
 

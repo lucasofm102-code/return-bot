@@ -3,7 +3,7 @@ import type { APIEmbed } from "discord-api-types/v10";
 import { afterChange } from "../after-change";
 import type { Deps } from "../deps";
 import { formatMoney } from "../db/describe";
-import { isTeamMember, listMembers, memberName } from "../db/members";
+import { isTeamMember } from "../db/members";
 import { getChannelId } from "../db/settings";
 import { fitLines, LIMITS } from "../discord/limits";
 import { ACCENT_INT, ephemeral } from "../discord/responses";
@@ -20,7 +20,6 @@ import {
   toCents,
   type Expense,
 } from "../money/expenses";
-import { settleUp } from "../money/settle";
 import type { ProposalApplier } from "../proposals";
 import { isIsoDate, localDate } from "../time";
 import type { CommandHandler } from "./context";
@@ -94,10 +93,9 @@ const expenseDelete: CommandHandler = async (ctx, options) => {
   return changeReply([`Deleted expense ${expenseLine(expense)}`], [result.eventId]);
 };
 
-/** Totals by category and payer, and who owes whom under EXPENSE_SPLIT. */
+/** Totals by category and by who paid, per currency. */
 export async function expenseSummary(deps: Deps, month: string | "all"): Promise<APIEmbed> {
-  const [expenses, members] = await Promise.all([listExpenses(deps.db, month), listMembers(deps.db)]);
-  const lines: string[] = [];
+  const expenses = await listExpenses(deps.db, month);
   if (expenses.length === 0) {
     return { title: `Expense summary · ${monthLabel(month)}`, description: "No expenses.", color: ACCENT_INT };
   }
@@ -109,28 +107,19 @@ export async function expenseSummary(deps: Deps, month: string | "all"): Promise
       return { name: name!, text: formatMoney(cents, cur!) };
     });
   };
-  lines.push("**By category**", ...sum((e) => e.category).map((x) => `• ${x.name}: ${x.text}`));
-  lines.push("", "**By who paid**", ...sum((e) => e.paidBy).map((x) => `• <@${x.name}>: ${x.text}`));
-
-  const people = members.slice(0, 2).map((m) => m.userId);
-  const [a, b] = deps.config.expenseSplit;
-  lines.push("", `**Settle up** (split ${a}/${b}${people.length ? `: ${people.map((p, i) => `${memberName(members, p)} ${deps.config.expenseSplit[i]}`).join(", ")}` : ""})`);
-  if (people.length < 2) {
-    lines.push("Settling up needs both team members to have used the bot at least once.");
-  } else {
-    for (const s of settleUp(
-      expenses.map((e) => ({ paidBy: e.paidBy, currency: e.currency, cents: e.amountCents })),
-      people,
-      deps.config.expenseSplit,
-    )) {
-      if (s.transfers.length === 0) lines.push(`• ${s.currency}: all square (${formatMoney(s.total, s.currency)} in total).`);
-      for (const t of s.transfers) lines.push(`• <@${t.from}> owes <@${t.to}> **${formatMoney(t.cents, s.currency)}**`);
-    }
-  }
+  const lines = [
+    "**By category**",
+    ...sum((e) => e.category).map((x) => `• ${x.name}: ${x.text}`),
+    "",
+    "**By who paid**",
+    ...sum((e) => e.paidBy).map((x) => `• <@${x.name}>: ${x.text}`),
+  ];
+  const total = sum(() => "total").map((x) => x.text).join(" + ");
   return {
     title: `Expense summary · ${monthLabel(month)}`,
     description: fitLines(lines, LIMITS.embedDescription, (n) => `…${n} more line(s)`),
     color: ACCENT_INT,
+    footer: { text: `Total: ${total}` },
   };
 }
 

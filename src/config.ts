@@ -13,7 +13,6 @@ export interface ConfigVars {
   WEEKLY_TIME?: string;
   VOTE_HOURS?: string;
   CURRENCY?: string;
-  EXPENSE_SPLIT?: string;
   EXPENSE_CATEGORIES?: string;
 }
 
@@ -29,8 +28,6 @@ export interface Config {
   weeklyTime: string;
   voteHours: number;
   currency: string;
-  /** Percent shares for the two team members, e.g. [50, 50]. */
-  expenseSplit: [number, number];
   expenseCategories: string[];
 }
 
@@ -53,17 +50,6 @@ export function isValidTimezone(tz: string): boolean {
   } catch {
     return false;
   }
-}
-
-export function parseExpenseSplit(raw: string): [number, number] | null {
-  const parts = raw.split("/").map((p) => p.trim());
-  if (parts.length !== 2) return null;
-  const nums = parts.map((p) => Number(p));
-  const [a, b] = nums;
-  if (a === undefined || b === undefined || !Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 || a + b <= 0) {
-    return null;
-  }
-  return [a, b];
 }
 
 export function parseCategories(raw: string): string[] {
@@ -114,9 +100,6 @@ export function loadConfig(vars: ConfigVars): Config {
   const currency = (str(vars.CURRENCY) || "EUR").toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) problems.push(`CURRENCY "${currency}" must be a three-letter code such as EUR`);
 
-  const expenseSplit = parseExpenseSplit(str(vars.EXPENSE_SPLIT) || "50/50");
-  if (!expenseSplit) problems.push("EXPENSE_SPLIT must look like 50/50");
-
   const expenseCategories = parseCategories(str(vars.EXPENSE_CATEGORIES) || "Other");
   if (expenseCategories.length === 0 || expenseCategories.length > 25) {
     problems.push("EXPENSE_CATEGORIES must list between 1 and 25 names separated by commas");
@@ -133,7 +116,6 @@ export function loadConfig(vars: ConfigVars): Config {
     weeklyTime,
     voteHours,
     currency,
-    expenseSplit: expenseSplit!,
     expenseCategories,
   };
 }

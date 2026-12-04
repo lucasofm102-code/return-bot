@@ -20,6 +20,5 @@ export interface Env {
   WEEKLY_TIME: string;
   VOTE_HOURS: string;
   CURRENCY: string;
-  EXPENSE_SPLIT: string;
   EXPENSE_CATEGORIES: string;
 }
