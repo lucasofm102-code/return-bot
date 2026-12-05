@@ -1,5 +1,4 @@
 # Cloudflare Worker configuration for the Return Agency bot.
-# Values marked "SET ME" must be filled in before the first deploy (see README).
 name = "return-bot"
 main = "src/index.ts"
 compatibility_date = "2026-08-01"
@@ -27,9 +26,9 @@ crons = ["*/15 * * * *"]
 
 [vars]
 GUILD_ID = "1578426746783531008" # your Discord server ID
-TEAM_ROLE_ID = ""           # SET ME: the ID of the "Team" role
+TEAM_ROLE_ID = "1578552333602914395" # the ID of the "Team" role
 DISCORD_APPLICATION_ID = "1578543741864640653" # the application ID from the Discord developer portal
-TIMEZONE = "UTC"            # SET ME: e.g. "Europe/Lisbon" (an IANA time zone name)
+TIMEZONE = "Europe/Helsinki" # an IANA time zone name
 CHECKIN_TIME = "10:00"      # daily check-in post, 24-hour clock, in TIMEZONE
 WEEKLY_DAY = "Monday"       # day of the weekly report and priority vote
 WEEKLY_TIME = "10:00"       # time of the weekly report, in TIMEZONE
